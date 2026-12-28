@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The plant room</title>
+<meta name="claude:search" content="A first-person game for iPad set in a small 1970s flat. In a walnut storage room you pick sixteen natural plants and mushrooms off the shelves, carry one to the lounge, eat it piece by piece and sit on the leather couch in front of an old television with a remote. Effects start late, last minutes and depend on how much was eaten. Warm lamplight, candles, patterned wallpaper. Also: trip simulator, psychedelic walking game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;700&family=Reenie+Beanie&display=swap">
+<style>
+:root { color-scheme: dark; --cream: #f3e4c1; --orange: #dd6a1f; --mustard: #e3a637; --brown: #2a150b; --panel: #3a1d0eee; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--brown); color: var(--cream); font: 500 16px/1.45 Figtree, system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; }
+button { font: inherit; font-weight: 700; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+[hidden] { display: none !important; }
+#front { position: fixed; inset: 0; display: grid; align-content: end; padding: clamp(22px, 5vw, 64px); background: linear-gradient(to top, #1a0b04f2 0, #1a0b04a8 34%, #1a0b0400 70%); transition: opacity .9s; z-index: 5; }
+#front.gone { opacity: 0; pointer-events: none; }
+#front h1 { font: 400 clamp(48px, 10vw, 112px)/.95 Caprasimo, serif; color: var(--cream); letter-spacing: -.01em; }
+#front p { max-width: 46ch; margin: 14px 0 0; font-size: clamp(16px, 1.7vw, 19px); }
+#front .small { font-size: 14px; font-weight: 400; opacity: .82; max-width: 62ch; }
+#start { position: relative; overflow: hidden; margin-top: 24px; min-width: 230px; padding: 17px 34px; border-radius: 999px; background: var(--orange); color: #fff4dc; font-size: 20px; justify-self: start; }
+#start:disabled { background: #6d3a1c; cursor: default; } #start i { position: absolute; inset: 0; background: var(--orange); transform-origin: 0 50%; transform: scaleX(0); } #start span { position: relative; } #start:not(:disabled) i { display: none; }
+#hud { position: fixed; inset: 0; pointer-events: none; transition: opacity .6s; } #hud.off { opacity: 0; } #hud button { pointer-events: auto; }
+#top { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; display: flex; gap: 10px; }
+.pill { min-height: 46px; padding: 0 18px; border-radius: 999px; background: var(--panel); }
+.pill[aria-pressed=true] { background: var(--mustard); color: var(--brown); }
+#do { position: absolute; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+#act { min-height: 66px; padding: 0 30px; border-radius: 999px; background: var(--orange); color: #fff4dc; font-size: 20px; } .alt { min-height: 50px; padding: 0 22px; border-radius: 999px; background: var(--panel); }
+#do.side { right: 252px; } #eyes { min-height: 50px; padding: 0 22px; border-radius: 999px; background: #4a2352ee; }
+#remote { position: absolute; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 218px; padding: 16px; border-radius: 26px; background: #ecdcb6; color: var(--brown); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; box-shadow: inset 0 0 0 3px #a88a58; } #remote button { min-height: 54px; border-radius: 14px; background: #3a2114; color: #fbeccb; font-size: 17px; } #remote .wide { grid-column: 1 / -1; } #remote .pow { background: #b8341a; } #remote .soft { background: #c8b184; color: var(--brown); min-height: 46px; font-size: 16px; } #remote b { grid-column: 1 / -1; font: 400 17px/1.2 Caprasimo, serif; min-height: 21px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#say { position: absolute; left: 50%; top: calc(76px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(30ch, calc(100vw - 32px)); text-align: center; text-wrap: balance; font: 400 clamp(20px, 2.3vw, 28px)/1.25 Caprasimo, serif; color: #fff2d2; text-shadow: 0 2px 14px #000c, 0 0 3px #000a; opacity: 0; transition: opacity .5s; } #say.on { opacity: 1; } #say.tip { font: 500 17px/1.4 Figtree, sans-serif; width: min(52ch, calc(100vw - 32px)); } #say.tv { font-style: italic; color: #b8ffc4; }
+#name { position: absolute; left: 50%; top: 45%; transform: translate(-50%, 26px); font: 400 30px/1 'Reenie Beanie', cursive; color: #fff2d2; text-shadow: 0 1px 8px #000; opacity: 0; transition: opacity .25s; white-space: nowrap; } #name.on { opacity: 1; }
+#stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; background: #f3e4c114; box-shadow: inset 0 0 0 2px #f3e4c140; opacity: .55; transition: opacity .3s; } #stick.live { opacity: 1; } #stick i { position: absolute; inset: 34px; border-radius: 50%; background: #f3e4c1aa; }
+.sheet { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: #1206028c; padding: 14px; } .sheet > div { width: min(560px, 100%); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; background: #3a1d0e; border-radius: 26px; padding: 24px 26px 26px; } .sheet h2 { font: 400 30px/1.1 Caprasimo, serif; margin: 0; } .top { position: sticky; top: -24px; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin: -24px -26px 8px; padding: 16px 20px 12px 26px; background: #3a1d0e; } .sheet h3 { font-size: 17px; margin: 20px 0 6px; }
+.row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; padding: 7px 0; } .row label { font-weight: 700; } .row output { color: var(--mustard); font-weight: 700; } .row input[type=range] { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--orange); } .row small { grid-column: 1 / -1; opacity: .8; font-size: 14px; font-weight: 400; } .seg { display: flex; background: #22100799; border-radius: 999px; padding: 4px; } .seg button { min-height: 44px; padding: 0 15px; border-radius: 999px; background: none; } .seg button[aria-pressed=true] { background: var(--mustard); color: var(--brown); }
+.end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; } .end button { min-height: 50px; padding: 0 22px; border-radius: 999px; background: #5a3018; } .end .main { background: var(--orange); color: #fff4dc; }
+details { margin-top: 18px; font-size: 14px; font-weight: 400; } summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px; cursor: pointer; } details p + p { margin-top: 8px; } a { color: var(--mustard); }
+#guide ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; } #guide li button { width: 100%; min-height: 48px; text-align: left; padding: 0 16px; border-radius: 14px; background: #5a3018; display: flex; gap: 10px; align-items: center; } #guide li button[aria-current=true] { background: var(--mustard); color: var(--brown); } #guide li span { min-width: 1.6em; opacity: .75; } #guide p { margin: 0 0 10px; font-size: 15px; font-weight: 400; }
+@media (max-width: 760px) { #act { min-height: 58px; font-size: 18px; padding: 0 22px; } #remote { width: 190px; padding: 12px; gap: 8px; } }
+@media (max-height: 480px) { #remote { bottom: 10px; right: 10px; width: 270px; grid-template-columns: 1fr 1fr 1fr; padding: 10px; gap: 7px; } #do.side { right: 290px; } #remote .pow { grid-column: 1 / -1; } #cd, #cu { order: 1; } #gb { order: 2; } #vd, #vu { order: 3; } #rd { order: 4; } #do button, #act { min-height: 46px; font-size: 16px; } #remote button { min-height: 46px; } #front h1 { font-size: 46px; } #front p { margin-top: 8px; } #start { margin-top: 14px; padding: 12px 28px; } }
+.row input[type=range] { appearance: none; -webkit-appearance: none; background: none; } .row input::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #dc6a1f var(--k, 50%), #1c0d06 var(--k, 50%)); } .row input::-moz-range-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #dc6a1f var(--k, 50%), #1c0d06 var(--k, 50%)); } .row input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: #f6e3b4; border: 0; box-shadow: 0 1px 4px #0008; } .row input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #f6e3b4; }
+.top .main { min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--orange); color: #fff4dc; font-weight: 700; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="The plant room, a first-person view"></canvas>
+<div id="hud" class="off">
+  <div id="top"><button class="pill" id="calm" hidden>Come back</button><button class="pill" id="mute" aria-pressed="false">Sound on</button><button class="pill" id="open">Settings</button></div>
+  <div id="name" aria-hidden="true"></div>
+  <div id="stick"><i></i></div>
+  <div id="say" role="status" aria-live="polite"></div>
+  <div id="do"><button id="eyes" hidden>Close your eyes</button><button id="alt2" class="alt" hidden></button><button id="alt" class="alt" hidden></button><button id="act" hidden></button></div>
+  <div id="remote" hidden><b id="chan"></b><button class="pow wide" id="rp">Power</button><button id="cd">CH −</button><button id="cu">CH +</button><button id="vd">VOL −</button><button id="vu">VOL +</button><button class="soft" id="gb">Guide</button><button class="soft" id="rd">Put down</button></div>
+</div>
+<main id="front">
+  <h1>The plant room</h1>
+  <p>Sixteen plants on walnut shelves. Carry one to the lounge, eat as much as you dare, then find the couch. Nothing happens straight away.</p>
+  <p class="small how">Drag on the left to walk and on the right to look. Tap a thing to use it.</p>
+  <p class="small">This is a made-up story, not advice. Several of these plants are poisonous in real life. Light pulses slowly; there is a gentle setting.</p>
+  <button id="start" disabled><i></i><span>Lighting the candles</span></button>
+</main>
+<div class="sheet" id="set" hidden><div role="dialog" aria-label="Settings">
+  <div class="top"><h2>Settings</h2><button class="main" id="shut">Done</button></div>
+  <div class="row"><label for="sx">Look speed, sideways</label><output id="ox"></output><input type="range" id="sx" min="1" max="10" step="1"></div>
+  <div class="row"><label for="sy">Look speed, up and down</label><output id="oy"></output><input type="range" id="sy" min="1" max="10" step="1"></div>
+  <div class="row"><label for="sw">Walking speed</label><output id="ow"></output><input type="range" id="sw" min="1" max="10" step="1"></div>
+  <div class="row"><label id="lf">Flip up and down</label><div class="seg" role="group" aria-labelledby="lf" data-k="flip"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <div class="row"><label id="ll">Length of effects</label><div class="seg" role="group" aria-labelledby="ll" data-k="len"><button data-v="0.6">Short</button><button data-v="1">Normal</button><button data-v="1.8">Long</button></div><small>Normal is about two to ten minutes, depending on the plant and how much you eat.</small></div>
+  <div class="row"><label id="lg">Strength</label><div class="seg" role="group" aria-labelledby="lg" data-k="gentle"><button data-v="1">Full</button><button data-v="0.6">Gentle</button></div><small>Gentle softens everything and nearly removes pulsing, freezing and figures.</small></div>
+  <div class="row"><label id="lv">Your inner voice</label><div class="seg" role="group" aria-labelledby="lv" data-k="who"><button data-v="low">Low</button><button data-v="high">High</button><button data-v="off">Off</button></div></div>
+  <div class="row"><label for="sv">Volume</label><output id="ov"></output><input type="range" id="sv" min="0" max="10" step="1"></div>
+  <div class="end"><button id="stopfx">Stop the effects now</button><button id="reset">Back to defaults</button></div>
+  <details><summary>Where everything comes from</summary>
+    <p>Furniture: 3D models from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a>, CC BY 4.0, credit Amazon.com; dataset by M. Guillaumin, T. Dideriksen, K. Deng, H. Arora, J. Collins and J. Malik. Resized, some recoloured. The walnut and the floor are made from its wood photographs.</p>
+    <p>Plants: free 3D models, most of them scanned from real specimens. <a href="https://sketchfab.com/3d-models/bfeabeb5adff45b79d3b3b543bb673d0">Weed Bud</a> by shanti.rize, <a href="https://sketchfab.com/3d-models/2df99a0e5e1b46d9a95243b094d975a2">Datura Pod</a> by RISDNaturelab, <a href="https://sketchfab.com/3d-models/e7830f486a0248b6b894f3e7a63b8c16">Water Lily</a> by ffishAsia and floraZia, <a href="https://sketchfab.com/3d-models/7af6ed197b0643799f06d8781c662ec4">Montbretia</a> by ffishAsia and floraZia, <a href="https://sketchfab.com/3d-models/0718657b4454473dab35971ccd1a2647">Mushroom</a> by ffishAsia and floraZia, <a href="https://sketchfab.com/3d-models/84ea3d1a9bf3425383a5ee8677b69b9d">Mushroom</a> by ffishAsia and floraZia, <a href="https://sketchfab.com/3d-models/4830c4bb2a3e4125a143da24d9e590f6">Mushroom</a> by ffishAsia and floraZia, <a href="https://sketchfab.com/3d-models/9eaa72f85adc42d985b92bddc27bb919">Mushroom</a> by ffishAsia and floraZia, <a href="https://sketchfab.com/3d-models/8b804eac1165473fbf80a57caf82b8cb">Musmirė, Amanita muscaria</a> by mantasT, <a href="https://sketchfab.com/3d-models/fc4ad155dc954025886425388f714135">Amanita muscaria mushroom</a> by JevinJ, <a href="https://sketchfab.com/3d-models/e5964d20519f41afba07e01cf1aa96a4">Amanita muscaria mushroom</a> by JevinJ, <a href="https://sketchfab.com/3d-models/e6a98033cb0e4c02a4d6b50b64247120">Cactus in pot Lophophora diffusa</a> by matousekfoto, <a href="https://sketchfab.com/3d-models/90e6e88d310f41f89fd4c440ea42f27c">Fence Post Cactus</a> by knmurphy, <a href="https://sketchfab.com/3d-models/9ff1e6ca093947d9a604688880781d6b">Passion flower</a> by edemaistre, <a href="https://sketchfab.com/3d-models/48041053d41a4d9ab6853a0ca553380b">Tree root chunk</a> by 3dhdscan, <a href="https://sketchfab.com/3d-models/a5923998c60547c7a7887f11f2f2088d">Ginger Root</a> by insomnia333. All CC BY 4.0, found through Objaverse. Potted plants, nettle, shrub, leaves, bark, branch, pots, bowls, plate, pan and board: <a href="https://polyhaven.com/models">Poly Haven</a>, CC0. All were made lighter and some were cut or recoloured.</p>
+    <p>Some plants are played by a lookalike, because no free scan of the real one turned up: the golden caps are other wild mushrooms, the blue lotus is a white water lily dyed blue, the San Pedro is a fence post cactus, and the sage, mugwort, lion's tail, iboga, kava and yagé are built from nettle, a wild shrub, montbretia, bark, roots and a branch. The nutmegs and the morning glory flowers and seeds were sculpted for this game, as were the rooms, shelves and television.</p>
+    <p>Hands: WebXR generic hand, MIT licence, resculpted and painted.</p>
+    <p>Voices: made with Kokoro, a speech model (Apache 2.0). Nobody real is speaking, except in the films.</p>
+    <p id="films"></p>
+    <p>Trips: written for this game, after common themes in published trip reports and studies of them. No report is quoted.</p>
+  </details>
+</div></div>
+<div class="sheet" id="guide" hidden><div role="dialog" aria-label="Television guide"><div class="top"><h2>On tonight</h2><button class="main" id="gx">Done</button></div><h3>Recorded</h3><ol id="g1"></ol><h3>Live</h3><p id="gl">Straight from the broadcasters. These need a page that is allowed to load live video.</p><ol id="g2"></ol></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
